@@ -83,3 +83,4 @@ c:\Users\flpniko\Desktop\PokerApp\PokerApp\obj\Debug\net10.0\refint\PokerApp.dll
 c:\Users\flpniko\Desktop\PokerApp\PokerApp\obj\Debug\net10.0\PokerApp.pdb
 c:\Users\flpniko\Desktop\PokerApp\PokerApp\obj\Debug\net10.0\PokerApp.genruntimeconfig.cache
 c:\Users\flpniko\Desktop\PokerApp\PokerApp\obj\Debug\net10.0\ref\PokerApp.dll
+c:\Users\flpniko\Desktop\PokerApp\PokerApp\obj\Debug\net10.0\PokerApp.sourcelink.json

@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj": {}
+    "C:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj": {}
   },
   "projects": {
-    "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj": {
+    "C:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj",
+        "projectUniqueName": "C:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj",
         "projectName": "PokerApp",
-        "projectPath": "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj",
+        "projectPath": "C:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj",
         "packagesPath": "C:\\Users\\flpniko\\.nuget\\packages\\",
-        "outputPath": "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\obj\\",
+        "outputPath": "C:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\flpniko\\AppData\\Roaming\\NuGet\\NuGet.Config"
