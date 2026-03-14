@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "U31CrkCqmfo=",
+  "dgSpecHash": "cws+J4BFdtQ=",
   "success": true,
-  "projectFilePath": "C:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj",
+  "projectFilePath": "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\flpniko\\.nuget\\packages\\microsoft.aspnetcore.app.internal.assets\\10.0.3\\microsoft.aspnetcore.app.internal.assets.10.0.3.nupkg.sha512"
   ],
