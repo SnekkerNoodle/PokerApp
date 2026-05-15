@@ -1,0 +1,164 @@
+@page "/Poker"
+@using Microsoft.AspNetCore.Mvc.Rendering
+@using System.ComponentModel.DataAnnotations
+@using System.Diagnostics.Eventing.Reader
+@rendermode InteractiveServer
+@inject PokerLogic Poker
+
+<PageTitle>GameDebug</PageTitle>
+<h6>PokerApp login dev 2. fázis</h6>
+
+<button class="btn btn-primary" @onclick="Shuffle">Decking</button>
+<button class="btn btn-primary" @onclick="DealHands">Dealing</button>
+<br>
+Your hand
+<ul>
+    @foreach (var card in hand1)
+    {
+        <li>@card.suit - @card.value <button class="btn btn-primary" @onclick="@((e) => DiscardReplace(card))">Redraw</button></li> //Disable button after one redraw until next shuffle
+    }
+</ul>
+Enemy1 hand
+<ul>
+    @foreach (var card in hand2)
+    {
+        <li>@card.suit - @card.value</li>
+    }
+</ul>
+Enemy2 hand
+<ul>
+    @foreach (var card in hand3)
+    {
+        <li>@card.suit - @card.value</li>
+    }
+</ul>
+
+display hand1 evaluation: @EvaluateHand(hand1) <br>
+display hand2 evaluation: @EvaluateHand(hand2) <br>
+display hand3 evaluation: @EvaluateHand(hand3) <br>
+
+
+@code {
+    private List<(string suit, int value)> deck = [];
+    private List<(string suit, int value)> hand1 = [];
+    private List<(string suit, int value)> hand2 = []; 
+    private List<(string suit, int value)> hand3 = []; 
+
+    private void Shuffle()
+    {   
+        Generate();
+        Poker.Shuffle(deck);
+        hand1 = [];
+        hand2 = [];
+        hand3 = [];
+    }
+
+    private List<(string suit, int value)> Deal()
+    {
+            return Poker.DealHand(5, deck);
+    }
+
+    private void Generate(){
+    deck = PokerLogic.GenerateDeck();
+    }
+
+    private void DealHands(){
+        hand1 = Deal();
+        hand2 = Deal();
+        hand3 = Deal();
+    }
+
+    private void SortHandByValue(List<(string suit, int value)> hand){
+        hand.Sort((a, b) => a.value.CompareTo(b.value));
+    }
+
+    private int SameValue(List<(string suit, int value)> hand){
+        var valueGroups = hand.GroupBy(c => c.value);
+        int pairs = 0;
+        foreach (var group in valueGroups)
+        {
+            if (group.Count() == 2)
+                pairs++;
+            else if (group.Count() == 3 && pairs == 1)
+                return 5; // Three of a kind with one pair (full house)
+            else if (group.Count() == 3 && pairs == 0)
+                return 3; // Three of a kind
+            else if (group.Count() == 4)
+                return 4; // Four of a kind
+        }
+        return pairs; // Return number of pairs
+    }
+
+    private bool SameSuit(List<(string suit, int value)> hand){
+        var suitGroups = hand.GroupBy(c => c.suit);
+        return suitGroups.Any(g => g.Count() == 5); // Check for flush
+    }
+
+    private bool InSequence(List<(string suit, int value)> hand){
+        var sortedValues = hand.Select(c => c.value).OrderBy(v => v).ToList();
+        for (int i = 1; i < sortedValues.Count; i++)
+        {
+            if (sortedValues[i] != sortedValues[i - 1] + 1)
+                return false; // Not in sequence
+        }
+        return true; // In sequence
+    }
+
+    private int highCardValue(List<(string suit, int value)> hand){
+        if (hand.Count == 0)
+            return 0; // No cards in hand
+        return hand.Max(c => c.value);
+    }
+
+    private string EvaluateHand(List<(string suit, int value)> hand){
+        if (hand.Count != 5)
+            return "Invalid hand";
+        SortHandByValue(hand);
+        var pairs = SameValue(hand);
+        var isFlush = SameSuit(hand); 
+        var isInSequence = InSequence(hand);
+        var highCard = highCardValue(hand);
+        if (isFlush && isInSequence && highCard == 14)
+            return "Royal Flush";
+        else if (isFlush && isInSequence)
+            return "Straight Flush";
+        else if (pairs == 4)
+            return "Four of a Kind";
+        else if (pairs == 5)
+            return "Full House";
+        else if (isFlush)
+            return "Flush";
+        else if (isInSequence)
+            return "Straight";
+        else if (pairs == 3)
+            return "Three of a Kind";
+        else if (pairs == 2)
+            return "Two Pair";
+        else if (pairs == 1)
+            return "One Pair";
+        else
+            return $"High Card: {highCard}";
+    }
+
+private void DiscardReplace((string suit, int value) card){
+        if (hand1.Contains(card)){
+        hand1.Remove(card);
+        hand1.Add(deck[0]);
+        deck.RemoveAt(0);
+        }
+        else if (hand2.Contains(card)){
+        hand2.Remove(card);
+        hand2.Add(deck[0]);
+        deck.RemoveAt(0);
+        }
+        else if (hand3.Contains(card)){
+        hand3.Remove(card);
+        hand3.Add(deck[0]);
+        deck.RemoveAt(0);
+        }
+        SortHandByValue(hand1);
+        SortHandByValue(hand2);
+        SortHandByValue(hand3);
+    }
+    }
+}

@@ -6,6 +6,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<PokerLogic>();
 
 var app = builder.Build();
 
