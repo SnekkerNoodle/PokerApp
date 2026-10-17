@@ -8,14 +8,25 @@
 <PageTitle>GameDebug</PageTitle>
 <h6>PokerApp login dev 2. fázis</h6>
 
-<button class="btn btn-primary" @onclick="Shuffle">Decking</button>
-<button class="btn btn-primary" @onclick="DealHands">Dealing</button>
+1. fázis osztás 2 kártya mindenkinek <br>
+2. fázis fogadási kör <br>
+3. fázis osztás 3 kártya közösbe <br>
+4. fázis fogadási kör <br>
+5. fázis osztás 4. kártya közösbe <br>
+6. fázis fogadási kör <br>
+7. fázis osztás 5. kártya közösbe <br>
+8. fázis utolsó fogadási kör <br>
+9. fázis showdown, nyertes meghatározása <br>
+
+<button class="btn btn-primary" @onclick="Deal1st">Dealer deals 1st</button>
+<button class="btn btn-primary" @onclick="Deal2nd">Dealer deals 2nd</button>
+<button class="btn btn-primary" @onclick="Deal3rd">Dealer deals 3rd</button>
 <br>
 Your hand
 <ul>
     @foreach (var card in hand1)
     {
-        <li>@card.suit - @card.value <button class="btn btn-primary" @onclick="@((e) => DiscardReplace(card))">Redraw</button></li> //Disable button after one redraw until next shuffle
+        <li>@card.suit - @card.value</li>
     }
 </ul>
 Enemy1 hand
@@ -32,34 +43,40 @@ Enemy2 hand
         <li>@card.suit - @card.value</li>
     }
 </ul>
+Dealer hand
+<ul>
+    @foreach (var card in dealerhand)
+    {
+        <li>@card.suit - @card.value</li>
+    }
+</ul>
 
 display hand1 evaluation: @EvaluateHand(hand1) <br>
 display hand2 evaluation: @EvaluateHand(hand2) <br>
 display hand3 evaluation: @EvaluateHand(hand3) <br>
-
 
 @code {
     private List<(string suit, int value)> deck = [];
     private List<(string suit, int value)> hand1 = [];
     private List<(string suit, int value)> hand2 = []; 
     private List<(string suit, int value)> hand3 = []; 
+    private List<(string suit, int value)> dealerhand = [];
 
-    private void Shuffle()
-    {   
+    protected override void OnInitialized()
+    {
         Generate();
         Poker.Shuffle(deck);
-        hand1 = [];
-        hand2 = [];
-        hand3 = [];
+        DealHands();
     }
 
     private List<(string suit, int value)> Deal()
     {
-            return Poker.DealHand(5, deck);
+        return Poker.DealHand(2, deck);
     }
 
     private void Generate(){
-    deck = PokerLogic.GenerateDeck();
+        deck = PokerLogic.GenerateDeck();
+        Poker.Shuffle(deck);
     }
 
     private void DealHands(){
@@ -68,6 +85,24 @@ display hand3 evaluation: @EvaluateHand(hand3) <br>
         hand3 = Deal();
     }
 
+    private void Deal1st()
+    {
+        if (dealerhand.Count != 5)
+            dealerhand = Poker.DealHand(3, deck);
+    }
+
+    private void Deal2nd()
+    {
+        if (dealerhand.Count != 5)
+            dealerhand = Poker.DealHandAdd(1, deck, dealerhand);
+    }
+
+    private void Deal3rd()
+    {
+        if (dealerhand.Count != 5)
+            dealerhand = Poker.DealHandAdd(1, deck, dealerhand);
+    }
+    
     private void SortHandByValue(List<(string suit, int value)> hand){
         hand.Sort((a, b) => a.value.CompareTo(b.value));
     }
@@ -99,9 +134,9 @@ display hand3 evaluation: @EvaluateHand(hand3) <br>
         for (int i = 1; i < sortedValues.Count; i++)
         {
             if (sortedValues[i] != sortedValues[i - 1] + 1)
-                return false; // Not in sequence
+                return false;
         }
-        return true; // In sequence
+        return true;
     }
 
     private int highCardValue(List<(string suit, int value)> hand){
@@ -110,55 +145,57 @@ display hand3 evaluation: @EvaluateHand(hand3) <br>
         return hand.Max(c => c.value);
     }
 
-    private string EvaluateHand(List<(string suit, int value)> hand){
-        if (hand.Count != 5)
-            return "Invalid hand";
-        SortHandByValue(hand);
-        var pairs = SameValue(hand);
-        var isFlush = SameSuit(hand); 
-        var isInSequence = InSequence(hand);
-        var highCard = highCardValue(hand);
+    private int EvaluateHand(List<(string suit, int value)> hand){
+        var combinedHand = new List<(string suit, int value)>(hand);
+        combinedHand.AddRange(dealerhand); 
+        SortHandByValue(combinedHand);
+        var pairs = SameValue(combinedHand);
+        var isFlush = SameSuit(combinedHand); 
+        var isInSequence = InSequence(combinedHand);
+        var highCard = highCardValue(combinedHand);
         if (isFlush && isInSequence && highCard == 14)
-            return "Royal Flush";
+            return 23; // Royal Flush
         else if (isFlush && isInSequence)
-            return "Straight Flush";
+            return 22; // Straight Flush
         else if (pairs == 4)
-            return "Four of a Kind";
+            return 21; // Four of a Kind
         else if (pairs == 5)
-            return "Full House";
+            return 20; // Full House
         else if (isFlush)
-            return "Flush";
+            return 19; // Flush
         else if (isInSequence)
-            return "Straight";
+            return 18; // Straight
         else if (pairs == 3)
-            return "Three of a Kind";
+            return 17; // Three of a Kind
         else if (pairs == 2)
-            return "Two Pair";
+            return 16; // Two Pair
         else if (pairs == 1)
-            return "One Pair";
+            return 15; // One Pair
         else
-            return $"High Card: {highCard}";
+            return highCard;
     }
 
-private void DiscardReplace((string suit, int value) card){
-        if (hand1.Contains(card)){
-        hand1.Remove(card);
-        hand1.Add(deck[0]);
-        deck.RemoveAt(0);
+        private void declareWinner()
+    {
+        var hand1Eval = EvaluateHand(hand1);
+        var hand2Eval = EvaluateHand(hand2);
+        var hand3Eval = EvaluateHand(hand3);
+        // assign value to each hand based on poker hand rankings
+        if (hand1Eval > hand2Eval && hand1Eval > hand3Eval)
+        {
+            Console.WriteLine("Hand 1 wins!");
         }
-        else if (hand2.Contains(card)){
-        hand2.Remove(card);
-        hand2.Add(deck[0]);
-        deck.RemoveAt(0);
+        else if (hand2Eval > hand1Eval && hand2Eval > hand3Eval)
+        {
+            Console.WriteLine("Hand 2 wins!");
         }
-        else if (hand3.Contains(card)){
-        hand3.Remove(card);
-        hand3.Add(deck[0]);
-        deck.RemoveAt(0);
+        else if (hand3Eval > hand1Eval && hand3Eval > hand2Eval)
+        {
+            Console.WriteLine("Hand 3 wins!");
         }
-        SortHandByValue(hand1);
-        SortHandByValue(hand2);
-        SortHandByValue(hand3);
-    }
+        else
+        {
+            Console.WriteLine("It's a tie!");
+        }
     }
 }

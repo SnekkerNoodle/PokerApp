@@ -50,11 +50,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj",
+      "projectUniqueName": "G:\\PokerApp\\PokerApp\\PokerApp.csproj",
       "projectName": "PokerApp",
-      "projectPath": "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj",
+      "projectPath": "G:\\PokerApp\\PokerApp\\PokerApp.csproj",
       "packagesPath": "C:\\Users\\flpniko\\.nuget\\packages\\",
-      "outputPath": "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\obj\\",
+      "outputPath": "G:\\PokerApp\\PokerApp\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "C:\\Users\\flpniko\\AppData\\Roaming\\NuGet\\NuGet.Config"

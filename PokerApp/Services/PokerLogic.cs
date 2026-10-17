@@ -41,4 +41,16 @@ public class PokerLogic
             return hand;
         }
     }
+    public List<(string suit, int value)> DealHandAdd(int numberOfCards, List<(string suit, int value)> deck, List<(string suit, int value)> hand)
+    {
+        if (deck.Count() >= 5)
+        {   
+            hand.Add(deck.Take(numberOfCards).ToList()[0]);
+            deck.RemoveRange(0, numberOfCards);
+            return hand;
+        } else
+        {
+            return hand;
+        }
+    }
 }
