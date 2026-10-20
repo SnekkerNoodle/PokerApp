@@ -256,3 +256,11 @@ G:\PokerApp\PokerApp\obj\Debug\net10.0\refint\PokerApp.dll
 G:\PokerApp\PokerApp\obj\Debug\net10.0\PokerApp.pdb
 G:\PokerApp\PokerApp\obj\Debug\net10.0\PokerApp.genruntimeconfig.cache
 G:\PokerApp\PokerApp\obj\Debug\net10.0\ref\PokerApp.dll
+C:\Users\flpniko\AppData\Local\Temp\PokerApp-build\appsettings.Development.json
+C:\Users\flpniko\AppData\Local\Temp\PokerApp-build\appsettings.json
+C:\Users\flpniko\AppData\Local\Temp\PokerApp-build\PokerApp.staticwebassets.runtime.json
+C:\Users\flpniko\AppData\Local\Temp\PokerApp-build\PokerApp.staticwebassets.endpoints.json
+C:\Users\flpniko\AppData\Local\Temp\PokerApp-build\PokerApp.deps.json
+C:\Users\flpniko\AppData\Local\Temp\PokerApp-build\PokerApp.runtimeconfig.json
+C:\Users\flpniko\AppData\Local\Temp\PokerApp-build\PokerApp.dll
+C:\Users\flpniko\AppData\Local\Temp\PokerApp-build\PokerApp.pdb
