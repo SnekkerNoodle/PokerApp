@@ -6,71 +6,67 @@
 @inject PokerLogic Poker
 
 <PageTitle>GameDebug</PageTitle>
-<h6>PokerApp login dev 2. fázis</h6>
-
-1. fázis osztás 2 kártya mindenkinek [PreFlop]<br>
-2. fázis fogadási kör [PreFlop]<br>
-3. fázis osztás 3 kártya közösbe [Flop]<br>
-4. fázis fogadási kör [Flop]<br>
-5. fázis osztás 4. kártya közösbe [Turn]<br>
-6. fázis fogadási kör [Turn]<br>
-7. fázis osztás 5. kártya közösbe [River]<br>
-8. fázis utolsó fogadási kör [River]<br>
-9. fázis showdown, nyertes meghatározása [Showdown]<br>
-
-Player Buttons:
-<button class="btn btn-primary" @onclick="() => OnAction(PlayerAction.Check)">Check</button>
-<button class="btn btn-primary" @onclick="() => OnAction(PlayerAction.Bet)">Bet</button>
-<button class="btn btn-primary" @onclick="() => OnAction(PlayerAction.Call)">Call</button>
-<button class="btn btn-primary" @onclick="() => OnAction(PlayerAction.Fold)">Fold</button>
-<button class="btn btn-primary" @onclick="() => OnAction(PlayerAction.Raise)">Raise</button>
+Játékos akciók:
+<button class="btn btn-primary" @onclick="() => OnAction(PlayerAction.Check)" disabled="@(!CanTakeAction(PlayerAction.Check))">Check</button>
+<button class="btn btn-primary" @onclick="() => OnAction(PlayerAction.Bet)" disabled="@(!CanTakeAction(PlayerAction.Bet))">Tét</button>
+<button class="btn btn-primary" @onclick="() => OnAction(PlayerAction.Call)" disabled="@(!CanTakeAction(PlayerAction.Call))">Hívás</button>
+<button class="btn btn-primary" @onclick="() => OnAction(PlayerAction.Fold)" disabled="@(!CanTakeAction(PlayerAction.Fold))">Dobás</button>
+<button class="btn btn-primary" @onclick="() => OnAction(PlayerAction.Raise)" disabled="@(!CanTakeAction(PlayerAction.Raise))">Emelés</button>
+<button class="btn btn-primary" @onclick="Continue" disabled="@(!CanContinue())">Következő kör</button>
 <br>
-Your hand
+Fázis: @stage<br>
+Kőr pot: @currentBet<br>
+Játék Státusz: @gameMessage<br>
+A te kezed:
 <ul>
-    chips: @players[0].Chips <br>
+    Pénzed: @players[0].Chips <br>
+    A kezed jelenlegi értéke: @DescribeHand(EvaluateHand(players[0].HoleCards)) <br>
     @foreach (var card in players[0].HoleCards)
     {
         <li>@card.suit - @card.value</li>
     }
 </ul>
-Enemy1 hand
+Ellenségi 1 keze:
 <ul>
-    chips: @players[1].Chips <br>
-    @foreach (var card in players[1].HoleCards)
-    {
-        <li>@card.suit - @card.value</li>
-    }
+    Állapot: @(players[1].Folded ? "Bedobta" : "Játékban") <br>
+    Utolsó akció: @players[1].lastAction <br>
+    Pénz: @players[1].Chips <br>
 </ul>
-Enemy2 hand
+Ellenségi 2 keze:
 <ul>
-    chips: @players[2].Chips <br>
-    @foreach (var card in players[2].HoleCards)
-    {
-        <li>@card.suit - @card.value</li>
-    }
+    Állapot: @(players[2].Folded ? "Bedobta" : "Játékban") <br>
+    Utolsó akció: @players[2].lastAction <br>
+    Pénz: @players[2].Chips <br>
+</ul>
+Ellenségi 3 keze:
+<ul>
+    Állapot: @(players[3].Folded ? "Bedobta" : "Játékban") <br>
+    Utolsó akció: @players[3].lastAction <br>
+    Pénz: @players[3].Chips <br>
+</ul>
+Ellenségi 4 keze:
+<ul>
+    Állapot: @(players[4].Folded ? "Bedobta" : "Játékban") <br>
+    Utolsó akció: @players[4].lastAction <br>
+    Pénz: @players[4].Chips <br>
 </ul>
 Dealer hand
 <ul>
-    pot: @pot <br>
+    Pot: @pot <br>
     @foreach (var card in dealerhand)
     {
         <li>@card.suit - @card.value</li>
     }
 </ul>
 
-display hand1 evaluation: @EvaluateHand(players[0].HoleCards) <br>
-display hand2 evaluation: @EvaluateHand(players[1].HoleCards) <br>
-display hand3 evaluation: @EvaluateHand(players[2].HoleCards) <br>
-
 @code {
     private sealed class PlayerState{
         public bool isHuman { get; set; }
-
         public int Chips { get; set; } = 500;
         public int Bet { get; set; } = 0;
         public bool Folded { get; set; } = false;
         public bool Acted { get; set; } = false;
-
+        public string lastAction { get; set; } = "Még nem lépett.";
         public List<(string suit, int value)> HoleCards { get;} = []; 
     }
 
@@ -79,11 +75,16 @@ display hand3 evaluation: @EvaluateHand(players[2].HoleCards) <br>
     private List<PlayerState> players = [];
     private int pot = 0;
     private int currentBet = 0;
-
+    private bool handComplete = false;
+    private bool gameOver;
+    private string gameMessage = "A te köröd.";
+    private string lastAiAction = "Még nem volt gépilépés.";
+    private GameStage stage = GameStage.PreFlop;
+    private int currentPlayer = 0;   // 0=player, 1=enemy1, 2=enemy2, 3=enemy3, 4=enemy4
     protected override void OnInitialized(){
         Generate();
         Poker.Shuffle(deck);
-        InitializePlayers(2);
+        InitializePlayers(4);
     }
 
     private void InitializePlayers(int enemyCount){
@@ -107,44 +108,26 @@ display hand3 evaluation: @EvaluateHand(players[2].HoleCards) <br>
         Call,
         Bet,
         Raise,
-        Fold
+        Fold,
+        Continue
     }
-
-    private GameStage stage = GameStage.PreFlop;
-    private int currentPlayer = 0;   // 0=player, 1=enemy1, 2=enemy2
 
     private List<(string suit, int value)> Deal(){
         return Poker.DealHand(2, deck);
     }
 
     private void AdvanceStageIfNeeded(){
-        if (stage == GameStage.PreFlop)
-        {
+        if (stage == GameStage.PreFlop){
             stage = GameStage.Flop;
             Deal1st();
-            return;
-        } 
-        else if (stage == GameStage.Flop)
-        {
+        }
+        else if (stage == GameStage.Flop){
             stage = GameStage.Turn;
             Deal2nd();
-            return;
-        } 
-        else if (stage == GameStage.Turn)
-        {
+        }
+        else if (stage == GameStage.Turn){
             stage = GameStage.River;
             Deal3rd();
-            return;
-        } 
-        else if (stage == GameStage.River)
-        {
-            stage = GameStage.Showdown;
-            return;
-        } 
-        else if (stage == GameStage.Showdown)
-        {
-            declareWinner();
-            return;
         }
     }
 
@@ -165,193 +148,201 @@ display hand3 evaluation: @EvaluateHand(players[2].HoleCards) <br>
             case PlayerAction.Fold:
                 Fold();
                 break;
+            case PlayerAction.Continue:
+                Continue();
+                break;
         }
     }
 
     private void OnAction(PlayerAction action){
-        if (currentPlayer >= players.Count || !players[currentPlayer].isHuman)
+        if (handComplete || currentPlayer >= players.Count || !players[currentPlayer].isHuman)
             return;
 
         ApplyTurnAction(action);
     }
 
     private void ApplyTurnAction(PlayerAction action){
-        if (players[currentPlayer].Folded || !TryApplyAction(currentPlayer, action))
+        if (handComplete || players[currentPlayer].Folded)
             return;
 
+        if (!TryApplyAction(currentPlayer, action)){
+            gameMessage = $"Jelenleg nem lehet {action.ToString().ToLowerInvariant()}.";
+            return;
+        }
+
+        if (players[currentPlayer].isHuman)
+            gameMessage = $"Te {ActionVerb(action)}.";
         ApplyAction(action);
         CompleteAction(currentPlayer);
     }
 
     private bool TryApplyAction(int player, PlayerAction action){
+        if (player < 0 || player >= players.Count || players[player].Folded || handComplete) return false;
         if (action == PlayerAction.Check && currentBet == players[player].Bet && !players[player].Acted) return true;
-        if (action == PlayerAction.Call && currentBet > players[player].Bet) return true;
-        if (action == PlayerAction.Bet && currentBet == 0 && players[player].Chips > 50) return true;
-        if (action == PlayerAction.Raise && currentBet > 0 && players[player].Chips > 50) return true;
+        if (action == PlayerAction.Call && currentBet > players[player].Bet && players[player].Chips > 0) return true;
+        if (action == PlayerAction.Bet && currentBet == 0 && players[player].Chips >= 50) return true;
+        if (action == PlayerAction.Raise && currentBet > 0 &&
+            players[player].Chips >= currentBet - players[player].Bet + 50) return true;
         if (action == PlayerAction.Fold) return true;
         return false;
     }
 
+    private bool CanTakeAction(PlayerAction action) =>
+        !handComplete &&
+        currentPlayer == 0 &&
+        players.Count > 0 &&
+        players[0].isHuman &&
+        TryApplyAction(0, action);
+
+    private bool CanContinue() => handComplete && !gameOver;
+
+    private static string ActionVerb(PlayerAction action) => action switch{
+        PlayerAction.Check => "checked",
+        PlayerAction.Call => "hívott",
+        PlayerAction.Bet => "tett",
+        PlayerAction.Raise => "emelt",
+        PlayerAction.Fold => "bedobott",
+        _ => action.ToString().ToLowerInvariant()
+    };
+
     private void CompleteAction(int player){
+        if (players.Count(p => !p.Folded) <= 1){
+            FinishWithLastPlayerStanding();
+            return;
+        }
+
         if (players.All(p => p.Acted || p.Folded)){
+            if (stage == GameStage.River){
+                stage = GameStage.Showdown;
+                declareWinner();
+                return;
+            }
+
             AdvanceStageIfNeeded();
             currentBet = 0;
-            foreach (PlayerState p in players){
-                p.Bet = 0;
-                p.Acted = false;
+            foreach (var activePlayer in players){
+                activePlayer.Bet = 0;
+                activePlayer.Acted = false;
             }
-            currentPlayer = 0;
-        }
 
-        else if (players[player].Acted || players[player].Folded){
-            do{
-                currentPlayer = (currentPlayer + 1) % players.Count;
-            } while (players[currentPlayer].Folded || players[currentPlayer].Acted);
-
-            if (!players[currentPlayer].isHuman)
+            currentPlayer = players.FindIndex(p => !p.Folded);
+            if (currentPlayer >= 0 && !players[currentPlayer].isHuman)
                 ApplyAiAction();
+            else
+                gameMessage = "A te köröd.";
+            return;
         }
+
+        for (var offset = 1; offset <= players.Count; offset++){
+            var nextPlayer = (player + offset) % players.Count;
+            if (!players[nextPlayer].Folded && !players[nextPlayer].Acted){
+                currentPlayer = nextPlayer;
+                if (!players[currentPlayer].isHuman)
+                    ApplyAiAction();
+                return;
+            }
+        }
+    }
+
+    private void FinishWithLastPlayerStanding(){
+        handComplete = true;
+        var winner = players.FindIndex(p => !p.Folded);
+        if (winner >= 0)
+            players[winner].Chips += pot;
+        gameMessage = winner == 0
+            ? "Nyertél; minden más játékos bedobott."
+            : $"AI {winner} nyert; minden más játékos bedobott.";
     }
 
     private void Check(){ //pass the turn to the next player without betting any chips
-        if (currentPlayer == 0){
-            players[0].Acted = true;
-        }
-        else if (currentPlayer == 1){
-            players[1].Acted = true;
-        }
-        else if (currentPlayer == 2){
-            players[2].Acted = true;
-        }
+        players[currentPlayer].Acted = true;
+        players[currentPlayer].lastAction = "checked";
     }
 
     private void Call(){ //match the current bet made by another player
-        if (currentPlayer == 0 && players[0].Bet < currentBet){
-            int callAmount = currentBet - players[0].Bet;
-            if (players[0].Chips >= callAmount){
-                players[0].Chips -= callAmount;
-                pot += callAmount;
-                players[0].Bet += callAmount;
-            }else{
-                pot += players[0].Chips;
-                players[0].Chips = 0;
-            }
-            players[0].Acted = true;
-        }
-        else if (currentPlayer == 1 && players[1].Bet < currentBet){
-            int callAmount = currentBet - players[1].Bet;
-            if (players[1].Chips >= callAmount){
-                players[1].Chips -= callAmount;
-                pot += callAmount;
-                players[1].Bet += callAmount;
-            }else{
-                pot += players[1].Chips;
-                players[1].Chips = 0;
-            }
-            players[1].Acted = true;
-        }
-        else if (currentPlayer == 2 && players[2].Bet < currentBet){
-            int callAmount = currentBet - players[2].Bet;
-            if (players[2].Chips >= callAmount){
-                players[2].Chips -= callAmount;
-                pot += callAmount;
-                players[2].Bet += callAmount;
-            }else{
-                pot += players[2].Chips;
-                players[2].Chips = 0;
-            }
-            players[2].Acted = true;
-        }
+        var player = players[currentPlayer];
+        var callAmount = currentBet - player.Bet;
+        var paidAmount = Math.Min(callAmount, player.Chips);
+        player.Chips -= paidAmount;
+        player.Bet += paidAmount;
+        pot += paidAmount;
+        player.Acted = true;
+        player.lastAction = "hívott";
     }
 
     private void Bet(){ //place a bet of chips into the pot
-        if (currentPlayer == 0 && currentBet == 0){
-            // Player's turn
-            int betAmount = 50; // Example bet amount
-            if (players[0].Chips >= betAmount){
-                players[0].Chips -= betAmount;
-                pot += betAmount;
-                currentBet = betAmount;
-                players[0].Bet = betAmount;
-            }
-            clearChecks();
-            players[0].Acted = true;
-        }
-        else if (currentPlayer == 1 && currentBet == 0){
-            // Enemy1's turn
-            int betAmount = 50; // Example bet amount
-            if (players[1].Chips >= betAmount){
-                players[1].Chips -= betAmount;
-                pot += betAmount;
-                currentBet = betAmount;
-                players[1].Bet = betAmount;
-            }
-            clearChecks();
-            players[1].Acted = true;
-        }
-        else if (currentPlayer == 2 && currentBet == 0){
-            // Enemy2's turn
-            int betAmount = 50; // Example bet amount
-            if (players[2].Chips >= betAmount){
-                players[2].Chips -= betAmount;
-                pot += betAmount;
-                currentBet = betAmount;
-                players[2].Bet = betAmount;
-            }
-            clearChecks();
-            players[2].Acted = true;
-        }
+        var player = players[currentPlayer];
+        const int betAmount = 50;
+        player.Chips -= betAmount;
+        player.Bet += betAmount;
+        pot += betAmount;
+        currentBet = player.Bet;
+        clearChecks();
+        player.Acted = true;
+        player.lastAction = "tett";
     }
 
     private void Raise(){ //increase the current bet made by another player
-        if (currentPlayer == 0){
-            // Player's turn
-            int raiseAmount = 50; // Example raise amount
-            if (players[0].Chips >= raiseAmount){
-                players[0].Chips -= raiseAmount;
-                pot += raiseAmount;
-                currentBet += raiseAmount;
-                players[0].Bet += raiseAmount;
-            }
-            clearChecks();
-            players[0].Acted = true;
-        }
-        else if (currentPlayer == 1){
-            // Enemy1's turn
-            int raiseAmount = 50; // Example raise amount
-            if (players[1].Chips >= raiseAmount){
-                players[1].Chips -= raiseAmount;
-                pot += raiseAmount;
-                currentBet += raiseAmount;
-                players[1].Bet += raiseAmount;
-            }
-            clearChecks();
-            players[1].Acted = true;
-        }
-        else if (currentPlayer == 2){
-            // Enemy2's turn
-            int raiseAmount = 50; // Example raise amount
-            if (players[2].Chips >= raiseAmount){
-                players[2].Chips -= raiseAmount;
-                pot += raiseAmount;
-                currentBet += raiseAmount;
-                players[2].Bet += raiseAmount;
-            }
-            clearChecks();
-            players[2].Acted = true;
-        }
+        var player = players[currentPlayer];
+        const int raiseAmount = 50;
+        var amountToCall = currentBet - player.Bet;
+        var totalAmount = amountToCall + raiseAmount;
+        if (player.Chips < totalAmount)
+            return;
+
+        player.Chips -= totalAmount;
+        player.Bet += totalAmount;
+        pot += totalAmount;
+        currentBet = player.Bet;
+        clearChecks();
+        player.Acted = true;
+        player.lastAction = "emelt";
     }
 
     private void Fold(){ //withdraw from the current hand and forfeit any chips already bet
-        if (currentPlayer == 0){
-            players[0].Folded = true;
+        players[currentPlayer].Folded = true;
+        players[currentPlayer].lastAction = "bedobott";
+    }
+
+    private void Continue(){ //after showdown start next round
+        if (!handComplete)
+            return;
+
+        for (var i = 0; i < players.Count; i++){
+            if (players[i].Chips >= 50){
+                players[i].Folded = false;
+                players[i].Bet = 0;
+                players[i].Acted = false;
+                players[i].lastAction = "Még nem lépett.";
+                players[i].HoleCards.Clear();
+            }
+            else{
+                players[i].Folded = true;
+                players[i].lastAction = "Bedobta.";
+            }
         }
-        else if (currentPlayer == 1){
-            players[1].Folded = true;
+
+        if (players.Count(player => !player.Folded) < 2){
+            var winner = players.FindIndex(player => !player.Folded);
+            gameOver = true;
+            gameMessage = winner < 0
+                ? "Game over: senkinek sincs elég pénze."
+                : winner == 0
+                    ? "Winner, megnyerted az összes pénzt."
+                    : $"Game over: AI {winner} megnyerte az összes pénzt.";
+            return;
         }
-        else if (currentPlayer == 2){
-            players[2].Folded = true;
-        }
+
+        handComplete = false;
+        stage = GameStage.PreFlop;
+        currentPlayer = 0;
+        currentBet = 0;
+        pot = 0;
+        dealerhand.Clear();
+        Generate();
+        Poker.Shuffle(deck);
+        DealHands();
+        gameMessage = "A te köröd.";
     }
 
     private void clearChecks(){
@@ -360,16 +351,24 @@ display hand3 evaluation: @EvaluateHand(players[2].HoleCards) <br>
     }
 
     private void ApplyAiAction(){
+        if (handComplete)
+            return;
+
         var player = players[currentPlayer];
         var strength = EvaluateHand(player.HoleCards);
         var owesBet = player.Bet < currentBet;
+        var random = new Random(); // Add randomness to AI decision-making, value 1 to 2
+        int aiChoice = random.Next(-2, 3);
+        strength += aiChoice; // Add randomness to AI decision-making, value 1 to 2
 
         var action = owesBet
-            ? strength >= 15 ? PlayerAction.Call : PlayerAction.Fold
-            : currentBet == 0 && strength >= 15
+            ? strength >= 15 && player.Chips > 0 ? PlayerAction.Call : PlayerAction.Fold
+            : currentBet == 0 && strength >= 15 && player.Chips >= 50
                 ? PlayerAction.Bet
                 : PlayerAction.Check;
 
+        lastAiAction = $"AI {currentPlayer} {ActionVerb(action)}.";
+        player.lastAction = lastAiAction;
         ApplyTurnAction(action);
     }
 
@@ -404,95 +403,111 @@ display hand3 evaluation: @EvaluateHand(players[2].HoleCards) <br>
         hand.Sort((a, b) => a.value.CompareTo(b.value));
     }
 
-    private int SameValue(List<(string suit, int value)> hand){
-        var valueGroups = hand.GroupBy(c => c.value);
-        int pairs = 0;
-        foreach (var group in valueGroups)
-        {
-            if (group.Count() == 2)
-                pairs++;
-            else if (group.Count() == 3 && pairs == 1)
-                return 5; // Three of a kind with one pair (full house)
-            else if (group.Count() == 3 && pairs == 0)
-                return 3; // Three of a kind
-            else if (group.Count() == 4)
-                return 4; // Four of a kind
+    private int SameValue(List<(string suit, int value)> hand){ //how many pairs, three of kinds, 4 of kinds
+        var groups = hand.GroupBy(card => card.value).Select(group => group.Count()).ToList();
+        if (groups.Contains(4))
+            return 4;
+        if (groups.Contains(3))
+            return groups.Count(count => count >= 2) > 1 ? 5 : 3;
+        return groups.Count(count => count == 2);
+    }
+
+    private bool SameSuit(List<(string suit, int value)> hand){ //at least 5 same suit
+        return hand.GroupBy(card => card.suit).Any(group => group.Count() >= 5);
+    }
+
+    private bool InSequence(List<(string suit, int value)> hand){//five cards in sequence
+        var values = hand.Select(card => card.value).Distinct().OrderBy(value => value).ToList();
+        if (values.Contains(14))
+            values.Insert(0, 1);
+
+        for (var index = 0; index <= values.Count - 5; index++){
+            if (values[index + 4] - values[index] == 4)
+                return true;
         }
-        return pairs; // Return number of pairs
+        return false;
     }
 
-    private bool SameSuit(List<(string suit, int value)> hand){
-        var suitGroups = hand.GroupBy(c => c.suit);
-        return suitGroups.Any(g => g.Count() == 5); // Check for flush
-    }
-
-    private bool InSequence(List<(string suit, int value)> hand){
-        var sortedValues = hand.Select(c => c.value).OrderBy(v => v).ToList();
-        for (int i = 1; i < sortedValues.Count; i++)
-        {
-            if (sortedValues[i] != sortedValues[i - 1] + 1)
-                return false;
-        }
-        return true;
-    }
-
-    private int highCardValue(List<(string suit, int value)> hand){
-        if (hand.Count == 0)
-            return 0; // No cards in hand
-        return hand.Max(c => c.value);
+    private int highCardValue(List<(string suit, int value)> hand){ //highest single card value
+        return hand.Count == 0 ? 0 : hand.Max(card => card.value);
     }
 
     private int EvaluateHand(List<(string suit, int value)> hand){
         var combinedHand = new List<(string suit, int value)>(hand);
-        combinedHand.AddRange(dealerhand); 
+        combinedHand.AddRange(dealerhand);
         SortHandByValue(combinedHand);
         var pairs = SameValue(combinedHand);
-        var isFlush = SameSuit(combinedHand); 
+        var isFlush = SameSuit(combinedHand);
+        var isStraightFlush = combinedHand.GroupBy(card => card.suit)
+            .Any(suit => suit.Count() >= 5 && InSequence(suit.ToList()));
+        var isRoyalFlush = combinedHand.GroupBy(card => card.suit)
+            .Any(suit => new[] { 10, 11, 12, 13, 14 }.All(value => suit.Any(card => card.value == value)));
         var isInSequence = InSequence(combinedHand);
         var highCard = highCardValue(combinedHand);
-        if (isFlush && isInSequence && highCard == 14)
-            return 23; // Royal Flush
-        else if (isFlush && isInSequence)
-            return 22; // Straight Flush
-        else if (pairs == 4)
-            return 21; // Four of a Kind
-        else if (pairs == 5)
-            return 20; // Full House
-        else if (isFlush)
-            return 19; // Flush
-        else if (isInSequence)
-            return 18; // Straight
-        else if (pairs == 3)
-            return 17; // Three of a Kind
-        else if (pairs == 2)
-            return 16; // Two Pair
-        else if (pairs == 1)
-            return 15; // One Pair
-        else
-            return highCard;
+
+        if (isRoyalFlush) //royal flush
+            return 23;
+        if (isStraightFlush) //straight flush
+            return 22;
+        if (pairs == 4) //four of a kind
+            return 21;
+        if (pairs == 5) //full house
+            return 20;
+        if (isFlush) //flush
+            return 19;
+        if (isInSequence) //straight
+            return 18;
+        if (pairs == 3) //three of a kind
+            return 17;
+        if (pairs == 2) //two pair
+            return 16;
+        if (pairs == 1) //pair
+            return 15;
+        return highCard;
     }
 
+    private static string DescribeHand(int score) => score switch{
+        23 => "Royal flush",
+        22 => "Színsor",
+        21 => "Póker",
+        20 => "Full",
+        19 => "Flush",
+        18 => "Sor",
+        17 => "Drill",
+        16 => "Két pár",
+        15 => "Pár",
+        _ => "Magas lap"
+    };
+
     private void declareWinner(){
-        var hand1Eval = EvaluateHand(players[0].HoleCards);
-        var hand2Eval = EvaluateHand(players[1].HoleCards);
-        var hand3Eval = EvaluateHand(players[2].HoleCards);
-        if (hand1Eval > hand2Eval && hand1Eval > hand3Eval){
-            Console.WriteLine("Hand 1 wins!");
+        var activePlayers = players
+            .Select((player, index) => new { player, index })
+            .Where(entry => !entry.player.Folded)
+            .Select(entry => new { entry.index, score = EvaluateHand(entry.player.HoleCards) })
+            .ToList();
+        var winningScore = activePlayers.Max(entry => entry.score);
+        var winners = activePlayers.Where(entry => entry.score == winningScore).ToList();
+        handComplete = true;
+
+        if (winners.Count > 1){
+            gameMessage = "Showdown: döntetlen.";
+            pot /= winners.Count;
+            foreach (var winnerr in winners)
+            {
+                players[winnerr.index].Chips += pot;
+            }
+            return;
         }
-        else if (hand2Eval > hand1Eval && hand2Eval > hand3Eval){
-            Console.WriteLine("Hand 2 wins!");
-        }
-        else if (hand3Eval > hand1Eval && hand3Eval > hand2Eval){
-            Console.WriteLine("Hand 3 wins!");
+
+        var winner = winners[0].index;
+        var handDescription = DescribeHand(winningScore);
+        if (winner == 0){
+            players[0].Chips += pot;
+            gameMessage = $"Showdown: Te nyertél {handDescription} kézzel.";
         }
         else{
-            Console.WriteLine("It's a tie!");
+            players[winner].Chips += pot;
+            gameMessage = $"Showdown: AI {winner} nyert {handDescription} kézzel.";
         }
     }
 }
-
-
-Have to fix the following:
-1. One of the evals is detected incorrectly
-2. The ai still doesn't work perfectly
-3. perhaps something to show me what was the AIs last action
