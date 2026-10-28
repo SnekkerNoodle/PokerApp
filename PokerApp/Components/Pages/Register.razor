@@ -1,0 +1,55 @@
+@page "/register"
+@rendermode InteractiveServer
+@layout EmptyLayout
+@inject NavigationManager Nav
+
+<PageTitle>Regisztráció</PageTitle>
+
+<h1>Regisztráció</h1>
+
+@if (!string.IsNullOrEmpty(Error))
+{
+    <p role="alert">
+        @Error switch
+        {
+            "username-taken" => "Ez a felhasználónév már foglalt.",
+            "username-invalid" => "A felhasználónév érvénytelen karaktereket tartalmaz.",
+            "password" => "A jelszónak legalább 8 karakter hosszúnak kell lennie.",
+            _ => "A regisztráció nem sikerült. Ellenőrizd az adatokat, majd próbáld újra."
+        }
+    </p>
+}
+
+<form method="post" action="/auth/register">
+    <label for="username">Felhasználónév</label>
+    <input id="username"
+           name="Username"
+           type="text"
+           autocomplete="username"
+           required />
+
+    <label for="password">Jelszó</label>
+    <input id="password"
+           name="Password"
+           type="password"
+           autocomplete="new-password"
+           required />
+
+    <label for="confirm-password">Jelszó megerősítése</label>
+    <input id="confirm-password"
+           name="ConfirmPassword"
+           type="password"
+           autocomplete="new-password"
+           required />
+
+    <button type="submit">Regisztráció</button>
+</form>
+
+<div class="nav-item px-3">
+    <a class="nav-link" href="/login">Bejelentkezés</a>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")]
+    private string? Error { get; set; }
+}

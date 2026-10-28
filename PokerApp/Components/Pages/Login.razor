@@ -1,82 +1,45 @@
 @page "/login"
 @rendermode InteractiveServer
 @layout EmptyLayout
-@inject AuthService Auth
 @inject NavigationManager Nav
 
 <PageTitle>Belépés</PageTitle>
-<div class="min-vh-100 d-flex align-items-center justify-content-center bg-light">
 
-    <div class="card shadow-sm w-100 p-4" style="max-width: 640px;">
-        <div class="card-body">
+@if (!string.IsNullOrEmpty(Error))
+{
+    <p role="alert">
+        @Error switch
+        {
+            _ => "A bejelentkezés nem sikerült. Ellenőrizd az adatokat, majd próbáld újra."
+        }
+    </p>
+}
 
-            <h1 class="card-title mb-4 text-center">Belépés</h1>
+<form method="post" action="/auth/login">
+    <label for="username">Felhasználónév</label>
+    <input id="username"
+           name="Username"
+           type="text"
+           autocomplete="username"
+           required />
 
-            @if (Auth.ErrorMessage != null)
-            {
-            <div class="alert alert-danger py-2" role="alert">
-                @Auth.ErrorMessage
-            </div>
-            }
+    <label for="password">Jelszó</label>
+    <input id="password"
+           name="Password"
+           type="password"
+           autocomplete="new-password"
+           required />
 
-            <div class="row mb-3 align-items-center">
-                <label class="col-sm-3 col-form-label text-end">Felhasználónév:</label>
-                <div class="col-sm-9">
-                    <input type="text"
-                           class="form-control"
-                           placeholder="Kérem a felhasználónevet"
-                           @bind="_username" />
-                </div>
-            </div>
+    <button type="submit">Bejelentkezés</button>
+</form>
 
-            <div class="row mb-3 align-items-center">
-                <label class="col-sm-3 col-form-label text-end">Jelszó:</label>
-                <div class="col-sm-9">
-                    <input type="password"
-                           class="form-control"
-                           placeholder="Kérem a jelszót"
-                           @bind="_password"
-                           @onkeydown="HandleEnter" />
-                </div>
-            </div>
-
-            <div class="d-grid mt-4">
-                <button class="btn btn-primary" @onclick="DoLogin" disabled="@_loading">
-                    @(_loading ? "Bejelentkezés folyamatban…" : "Bejelentkezés")
-                </button>
-            </div>
-        </div>
-    </div>
+<div class="nav-item px-3">
+    <NavLink class="nav-link" href="register" Match="NavLinkMatch.All">
+        <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Regisztráció
+    </NavLink>
 </div>
 
 @code {
-    private string _username = "";
-    private string _password = "";
-    private bool   _loading  = false;
-
-    private async Task DoLogin()
-    {
-        _loading = true;
-        StateHasChanged();
-
-        await Task.Delay(500);
-
-        bool success = Auth.Login(_username, _password);
-
-        if (success)
-        {
-            Nav.NavigateTo("/home", forceLoad: true);
-            return;
-        }
-
-        _loading = false;
-    }
-
-    private async Task HandleEnter(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter")
-        {
-            await DoLogin();
-        }
-    }
+    [SupplyParameterFromQuery(Name = "error")]
+    private string? Error { get; set; }
 }

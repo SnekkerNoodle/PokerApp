@@ -1,11 +1,23 @@
 @page "/Poker"
-@using Microsoft.AspNetCore.Mvc.Rendering
 @using System.ComponentModel.DataAnnotations
 @using System.Diagnostics.Eventing.Reader
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Mvc
+@using Microsoft.AspNetCore.Mvc.Rendering
 @rendermode InteractiveServer
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using PokerApp.Data
+@using PokerApp.Models
+@attribute [Authorize]
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IDbContextFactory<AppDbContext> DbContextFactory
+@inject ILogger<PokerGame> Logger
 @inject PokerLogic Poker
+@inject NavigationManager Navigation
 
-<PageTitle>GameDebug</PageTitle>
+<PageTitle>Solo-play</PageTitle>
 Játékos akciók:
 <button class="btn btn-primary" @onclick="() => OnAction(PlayerAction.Check)" disabled="@(!CanTakeAction(PlayerAction.Check))">Check</button>
 <button class="btn btn-primary" @onclick="() => OnAction(PlayerAction.Bet)" disabled="@(!CanTakeAction(PlayerAction.Bet))">Tét</button>
@@ -13,6 +25,7 @@ Játékos akciók:
 <button class="btn btn-primary" @onclick="() => OnAction(PlayerAction.Fold)" disabled="@(!CanTakeAction(PlayerAction.Fold))">Dobás</button>
 <button class="btn btn-primary" @onclick="() => OnAction(PlayerAction.Raise)" disabled="@(!CanTakeAction(PlayerAction.Raise))">Emelés</button>
 <button class="btn btn-primary" @onclick="Continue" disabled="@(!CanContinue())">Következő kör</button>
+<button class="btn btn-primary" @onclick="leaveTable" disabled="@(!CanContinue())">Asztal elhagyása</button>
 <br>
 Fázis: @stage<br>
 Kőr pot: @currentBet<br>
@@ -398,7 +411,7 @@ Dealer hand
         if (dealerhand.Count != 5)
             dealerhand = Poker.DealHandAdd(1, deck, dealerhand);
     }
-    
+
     private void SortHandByValue(List<(string suit, int value)> hand){
         hand.Sort((a, b) => a.value.CompareTo(b.value));
     }
@@ -509,5 +522,28 @@ Dealer hand
             players[winner].Chips += pot;
             gameMessage = $"Showdown: AI {winner} nyert {handDescription} kézzel.";
         }
+    }
+
+    private async Task leaveTable()
+    {
+        await saveScore();
+        Navigation.NavigateTo("/home");
+    }
+
+    private async Task saveScore()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        await using var db = await DbContextFactory.CreateDbContextAsync();
+
+        db.GameResults.Add(new GameResult
+        {
+            UserId = userId,
+            FinalScore = players[0].Chips - 500
+        });
+
+        await db.SaveChangesAsync();
     }
 }

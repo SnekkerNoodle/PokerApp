@@ -1,4 +1,14 @@
 ﻿@page "/home"
+@using PokerApp.Data
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using PokerApp.Data
+@using PokerApp.Models
+@attribute [Authorize]
 
 <PageTitle>Home</PageTitle>
-<h6>PokerApp login dev 1. fázis</h6>
+<h6>PokerApp dev 3. Profile and player data / database integration</h6>
+
+<div>Jelenlegi teljes nyereméyed:</div>
+
+<div>A játék előzményeid:</div>
