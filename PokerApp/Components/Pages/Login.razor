@@ -8,36 +8,51 @@
 @if (!string.IsNullOrEmpty(Error))
 {
     <p role="alert">
-        @Error switch
+        @(Error switch
         {
             _ => "A bejelentkezés nem sikerült. Ellenőrizd az adatokat, majd próbáld újra."
-        }
+        })
     </p>
 }
 
-<form method="post" action="/auth/login">
-    <label for="username">Felhasználónév</label>
-    <input id="username"
-           name="Username"
-           type="text"
-           autocomplete="username"
-           required />
-
-    <label for="password">Jelszó</label>
-    <input id="password"
-           name="Password"
-           type="password"
-           autocomplete="new-password"
-           required />
-
-    <button type="submit">Bejelentkezés</button>
-</form>
-
-<div class="nav-item px-3">
-    <NavLink class="nav-link" href="register" Match="NavLinkMatch.All">
-        <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Regisztráció
-    </NavLink>
+<div class="min-vh-100 d-flex align-items-center justify-content-center bg-light">
+    <div class="card shadow-sm w-100 p-4" style="max-width: 640px;">
+        <div class="card-body">
+            <h1 class="card-title mb-4 text-center">Belépés</h1>
+            <form method="post" action="/auth/login">
+                <div class="row mb-3 align-items-center">
+                    <label class="col-sm-3 col-form-label text-end" for="username">Felhasználónév</label>
+                    <div class="col-sm-9">
+                        <input id="username"
+                            name="Username"
+                            type="text"
+                            autocomplete="username"
+                            required />
+                    </div>
+                </div>
+                <div class="row mb-3 align-items-center">
+                    <label class="col-sm-3 col-form-label text-end" for="password">Jelszó</label>
+                    <div class="col-sm-9">
+                        <input id="password"
+                            name="Password"
+                            type="password"
+                            autocomplete="new-password"
+                            required />
+                    </div>
+                </div>
+                <div class="d-grid mt-4">
+                    <button class="btn btn-primary" type="submit">Bejelentkezés</button>
+                </div>
+            </form>
+            <div class="d-grid mt-4">
+                <button class="btn btn-primary" aria-hidden="true">
+                <NavLink class="nav-link" href="register" Match="NavLinkMatch.All">Regisztráció</NavLink>
+                </button> 
+            </div>
+        </div>
+    </div>
 </div>
+
 
 @code {
     [SupplyParameterFromQuery(Name = "error")]

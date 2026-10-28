@@ -1,14 +1,45 @@
 ﻿@page "/home"
-@using PokerApp.Data
+@using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.EntityFrameworkCore
 @using PokerApp.Data
-@using PokerApp.Models
 @attribute [Authorize]
+
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IDbContextFactory<AppDbContext> DbContextFactory
 
 <PageTitle>Home</PageTitle>
 <h6>PokerApp dev 3. Profile and player data / database integration</h6>
 
-<div>Jelenlegi teljes nyereméyed:</div>
+<div>Jelenlegi teljes nyereméyed: @totalScore</div>
 
 <div>A játék előzményeid:</div>
+<ul>
+    @foreach (var result in history){
+    <li>Játék száma: #@result.Id nyeremény: @result.FinalScore</li>}
+</ul>
+
+@code {
+    private int totalScore;
+    private List<ScoreRow> history = [];
+    
+    protected override async Task OnInitializedAsync(){
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        await using var db = await DbContextFactory.CreateDbContextAsync();
+
+        history = await db.GameResults
+        .Where(result => result.UserId == userId)
+        .OrderByDescending(result => result.Id)
+        .Select(result => new ScoreRow(result.Id, result.FinalScore))
+        .ToListAsync();
+
+        totalScore = await db.GameResults
+        .Where(result => result.UserId == userId)
+        .SumAsync(result => result.FinalScore);
+    }
+    private sealed record ScoreRow(int Id, int FinalScore);
+}
