@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("PokerApp")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0edd3064d95b5491098f633b228b1528ffe1c49e")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6424b76d70e9b3e12be441a6d5613bdcc10210ad")]
 [assembly: System.Reflection.AssemblyProductAttribute("PokerApp")]
 [assembly: System.Reflection.AssemblyTitleAttribute("PokerApp")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

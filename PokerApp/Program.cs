@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PokerApp.Data;
 using PokerApp.Models;
+using Microsoft.AspNetCore.ResponseCompression;
+using PokerApp.Hubs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,7 +34,18 @@ builder.Services
     })
     .AddEntityFrameworkStores<AppDbContext>();
 
+builder.Services.AddSignalR();
+
+builder.Services.AddResponseCompression(opts =>
+{
+   opts.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(
+       [ "application/octet-stream" ]);
+});
+
 var app = builder.Build();
+
+app.UseResponseCompression();
+app.MapHub<ChatHub>("/chathub");
 
 if (!app.Environment.IsDevelopment())
 {

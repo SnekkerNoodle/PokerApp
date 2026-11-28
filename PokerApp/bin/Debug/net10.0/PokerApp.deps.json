@@ -10,6 +10,7 @@
         "dependencies": {
           "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "10.0.14",
           "Microsoft.AspNetCore.Identity.UI": "10.0.14",
+          "Microsoft.AspNetCore.SignalR.Client": "10.0.14",
           "Microsoft.EntityFrameworkCore.Design": "10.0.14",
           "Microsoft.EntityFrameworkCore.Sqlite": "10.0.14"
         },
@@ -22,6 +23,14 @@
           "lib/net6.0/Humanizer.dll": {
             "assemblyVersion": "2.14.0.0",
             "fileVersion": "2.14.1.48190"
+          }
+        }
+      },
+      "Microsoft.AspNetCore.Http.Connections.Client/10.0.14": {
+        "runtime": {
+          "lib/net10.0/Microsoft.AspNetCore.Http.Connections.Client.dll": {
+            "assemblyVersion": "10.0.14.0",
+            "fileVersion": "10.0.1426.52326"
           }
         }
       },
@@ -42,6 +51,26 @@
         },
         "runtime": {
           "lib/net10.0/Microsoft.AspNetCore.Identity.UI.dll": {
+            "assemblyVersion": "10.0.14.0",
+            "fileVersion": "10.0.1426.52326"
+          }
+        }
+      },
+      "Microsoft.AspNetCore.SignalR.Client/10.0.14": {
+        "dependencies": {
+          "Microsoft.AspNetCore.Http.Connections.Client": "10.0.14",
+          "Microsoft.AspNetCore.SignalR.Client.Core": "10.0.14"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.AspNetCore.SignalR.Client.dll": {
+            "assemblyVersion": "10.0.14.0",
+            "fileVersion": "10.0.1426.52326"
+          }
+        }
+      },
+      "Microsoft.AspNetCore.SignalR.Client.Core/10.0.14": {
+        "runtime": {
+          "lib/net10.0/Microsoft.AspNetCore.SignalR.Client.Core.dll": {
             "assemblyVersion": "10.0.14.0",
             "fileVersion": "10.0.1426.52326"
           }
@@ -680,6 +709,13 @@
       "path": "humanizer.core/2.14.1",
       "hashPath": "humanizer.core.2.14.1.nupkg.sha512"
     },
+    "Microsoft.AspNetCore.Http.Connections.Client/10.0.14": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-z5HhaD3m3nHcXY/nQi2j72a3KmM6lIvT0c9hdIm9nzvI1Zrv1GVpi+K6fySMFBouDw+2Ud8RRaqs+QCKYhvodA==",
+      "path": "microsoft.aspnetcore.http.connections.client/10.0.14",
+      "hashPath": "microsoft.aspnetcore.http.connections.client.10.0.14.nupkg.sha512"
+    },
     "Microsoft.AspNetCore.Identity.EntityFrameworkCore/10.0.14": {
       "type": "package",
       "serviceable": true,
@@ -693,6 +729,20 @@
       "sha512": "sha512-MPmnOqCRDxjwiif0kyhkVe1mMUbId89uLHo2GM1JlKgfSw/KvZigN0qAMhUHPffOlbUqmqv0onuZOkdFriJM6A==",
       "path": "microsoft.aspnetcore.identity.ui/10.0.14",
       "hashPath": "microsoft.aspnetcore.identity.ui.10.0.14.nupkg.sha512"
+    },
+    "Microsoft.AspNetCore.SignalR.Client/10.0.14": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-AdKnYJ7U+GYJfbL5siSN17lzA3mMC44rAK+UXq3qN7u0GB+0s327GihUN7PS8UvFxyo7MnTME5PtPQV6ZRQDHA==",
+      "path": "microsoft.aspnetcore.signalr.client/10.0.14",
+      "hashPath": "microsoft.aspnetcore.signalr.client.10.0.14.nupkg.sha512"
+    },
+    "Microsoft.AspNetCore.SignalR.Client.Core/10.0.14": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-VqJeoJoI2LZrG3hic5p5nBo9FOdt8nwJswKVff+7Zl7L/Bo9YQ5vpuPzyQn3/a0y4eIP7KX7Gq3cb4cXYecbFA==",
+      "path": "microsoft.aspnetcore.signalr.client.core/10.0.14",
+      "hashPath": "microsoft.aspnetcore.signalr.client.core.10.0.14.nupkg.sha512"
     },
     "Microsoft.Build.Framework/18.0.2": {
       "type": "package",

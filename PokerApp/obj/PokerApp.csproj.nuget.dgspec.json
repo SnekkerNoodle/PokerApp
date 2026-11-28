@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "G:\\PokerApp\\PokerApp\\PokerApp.csproj": {}
+    "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj": {}
   },
   "projects": {
-    "G:\\PokerApp\\PokerApp\\PokerApp.csproj": {
+    "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "G:\\PokerApp\\PokerApp\\PokerApp.csproj",
+        "projectUniqueName": "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj",
         "projectName": "PokerApp",
-        "projectPath": "G:\\PokerApp\\PokerApp\\PokerApp.csproj",
+        "projectPath": "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj",
         "packagesPath": "C:\\Users\\flpniko\\.nuget\\packages\\",
-        "outputPath": "G:\\PokerApp\\PokerApp\\obj\\",
+        "outputPath": "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\flpniko\\AppData\\Roaming\\NuGet\\NuGet.Config"
@@ -55,6 +55,10 @@
               "version": "[10.0.14, )"
             },
             "Microsoft.AspNetCore.Identity.UI": {
+              "target": "Package",
+              "version": "[10.0.14, )"
+            },
+            "Microsoft.AspNetCore.SignalR.Client": {
               "target": "Package",
               "version": "[10.0.14, )"
             },

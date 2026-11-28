@@ -1,0 +1,97 @@
+@page "/chat"
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.SignalR.Client
+@using Microsoft.JSInterop
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>Chat</PageTitle>
+
+<div class="form-group">
+    <label>
+        User:
+        <input @bind="userInput" />
+    </label>
+</div>
+<div class="form-group">
+    <label>
+        Message:
+        <input @bind="messageInput" size="50" />
+    </label>
+</div>
+<button @onclick="Send" disabled="@(!isConnected)">Send</button>
+
+<hr>
+
+<ul id="messagesList">
+    @foreach (var message in messages)
+    {
+        <li>@message</li>
+    }
+</ul>
+
+@code {
+    private IJSObjectReference? chatModule;
+    private DotNetObjectReference<Chat>? dotNetReference;
+    private readonly List<string> messages = [];
+    private string? userInput;
+    private string? messageInput;
+    private bool isConnected;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        chatModule = await JS.InvokeAsync<IJSObjectReference>(
+            "import", "./lib/bootstrap/dist/js/chat.js");
+
+        dotNetReference = DotNetObjectReference.Create(this);
+        await chatModule.InvokeVoidAsync("start", dotNetReference);
+    }
+
+    private async Task Send()
+    {
+        if (chatModule is not null && isConnected)
+        {
+            await chatModule.InvokeVoidAsync("send", userInput, messageInput);
+        }
+    }
+
+    [JSInvokable]
+    public Task OnMessageReceived(string user, string message) =>
+        InvokeAsync(() =>
+        {
+            messages.Add($"{user}: {message}");
+            StateHasChanged();
+        });
+
+    [JSInvokable]
+    public Task OnConnectionChanged(bool connected) =>
+        InvokeAsync(() =>
+        {
+            isConnected = connected;
+            StateHasChanged();
+        });
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (chatModule is not null)
+            {
+                await chatModule.InvokeVoidAsync("stop");
+                await chatModule.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser circuit has already disconnected.
+        }
+        finally
+        {
+            dotNetReference?.Dispose();
+        }
+    }
+}
