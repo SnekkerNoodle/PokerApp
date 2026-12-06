@@ -11,7 +11,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
-builder.Services.AddScoped<PokerLogic>();
+builder.Services.AddSingleton<PokerLogic>();
+builder.Services.AddSingleton<PokerTableService>();
 builder.Services.AddRazorPages();
 builder.Services.AddCascadingAuthenticationState();
 var connectionString = builder.Configuration
@@ -46,6 +47,7 @@ var app = builder.Build();
 
 app.UseResponseCompression();
 app.MapHub<ChatHub>("/chathub");
+app.MapHub<PokerHub>("/pokerhub");
 
 if (!app.Environment.IsDevelopment())
 {

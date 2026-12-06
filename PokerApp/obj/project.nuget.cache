@@ -1,11 +1,11 @@
 {
   "version": 2,
-  "dgSpecHash": "tlwxgR96cu8=",
+  "dgSpecHash": "MwqjzJTcsh0=",
   "success": true,
-  "projectFilePath": "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj",
+  "projectFilePath": "G:\\PokerApp\\PokerApp\\PokerApp.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\flpniko\\.nuget\\packages\\humanizer.core\\2.14.1\\humanizer.core.2.14.1.nupkg.sha512",
-    "C:\\Users\\flpniko\\.nuget\\packages\\microsoft.aspnetcore.app.internal.assets\\10.0.3\\microsoft.aspnetcore.app.internal.assets.10.0.3.nupkg.sha512",
+    "C:\\Users\\flpniko\\.nuget\\packages\\microsoft.aspnetcore.app.internal.assets\\10.0.15\\microsoft.aspnetcore.app.internal.assets.10.0.15.nupkg.sha512",
     "C:\\Users\\flpniko\\.nuget\\packages\\microsoft.aspnetcore.http.connections.client\\10.0.14\\microsoft.aspnetcore.http.connections.client.10.0.14.nupkg.sha512",
     "C:\\Users\\flpniko\\.nuget\\packages\\microsoft.aspnetcore.identity.entityframeworkcore\\10.0.14\\microsoft.aspnetcore.identity.entityframeworkcore.10.0.14.nupkg.sha512",
     "C:\\Users\\flpniko\\.nuget\\packages\\microsoft.aspnetcore.identity.ui\\10.0.14\\microsoft.aspnetcore.identity.ui.10.0.14.nupkg.sha512",

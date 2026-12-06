@@ -1,14 +1,536 @@
 @page "/poker-online"
 @rendermode InteractiveServer
-@using Microsoft.AspNetCore.SignalR.Client
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.JSInterop
-@inject NavigationManager Navigation
+@using PokerApp.Models
+@using PokerApp.Services
+@attribute [Authorize]
 @inject IJSRuntime JS
+@inject AuthenticationStateProvider AuthenticationStateProvider
 @implements IAsyncDisposable
 
-<PageTitle>Online Poker - Premade Room</PageTitle>
+<PageTitle>Online póker - nyitott szobák</PageTitle>
+
+<section class="mb-4">
+    <h3>Online póker - szobák</h3>
+    <p>Bejelentkezve mint: <strong>@playerName</strong></p>
+    <p>Kapcsolat: @(isConnected ? "Csatlakozva" : "Nincs kapcsolat")</p>
+
+    @if (!string.IsNullOrWhiteSpace(connectionError))
+    {
+        <p class="text-danger">@connectionError</p>
+    }
+
+    @if (!isConnected)
+    {
+        <button class="btn btn-primary" @onclick="ConnectAsync" disabled="@isConnecting">
+            @(isConnecting ? "Csatlakozás..." : "Szobák böngészése")
+        </button>
+    }
+    else if (!isInRoom)
+    {
+        <h4>Nyitott szobák</h4>
+        @if (openRooms.Count == 0)
+        {
+            <p>Nincsenek nyitott szobák. Hozz létre egyet egy szobaazonosító megadásával.</p>
+        }
+        else
+        {
+            <ul>
+                @foreach (var room in openRooms)
+                {
+                    <li>
+                        <strong>@room.TableId</strong> (@room.Players.Count játékos)
+                        <button class="btn btn-sm btn-primary"
+                                @onclick="() => JoinTableAsync(room.TableId)"
+                                disabled="@isJoining">
+                            Csatlakozás
+                        </button>
+                        @if (room.Players.Count > 0)
+                        {
+                            <span> — @string.Join(", ", room.Players)</span>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+
+        <div class="mb-2">
+            <label for="tableId">Szoba létrehozása vagy csatlakozás azonosítóval</label>
+            <input id="tableId" @bind="tableId" disabled="@isJoining" />
+            <button class="btn btn-primary"
+                    @onclick="() => JoinTableAsync(tableId)"
+                    disabled="@isJoining">
+                @(isJoining ? "Csatlakozás..." : "Létrehozás / csatlakozás")
+            </button>
+        </div>
+    }
+
+    @if (isInRoom && tableSnapshot is not null)
+    {
+        <h4>@tableSnapshot.TableId szoba (@tableSnapshot.Players.Count játékos)</h4>
+        <ul>
+            @foreach (var name in tableSnapshot.Players)
+            {
+                <li>@name</li>
+            }
+        </ul>
+        <button class="btn btn-secondary" @onclick="LeaveTableAsync">Szoba elhagyása</button>
+        <p class="text-warning">
+            Ha a leosztás vége előtt távozol, -100 pontot kapsz, a megmaradt zsetonjaid pedig a kasszába kerülnek.
+        </p>
+    }
+    @if (isConnected)
+    {
+        <button class="btn btn-outline-secondary" @onclick="DisconnectAsync">Kapcsolat bontása</button>
+    }
+
+    @if (isInRoom)
+    {
+        @if (gameSnapshot is null)
+        {
+            @if (isRoomHost)
+            {
+                <button class="btn btn-primary" @onclick="StartGameAsync" disabled="@(!CanStartGame)">Játék indítása</button>
+            }
+            else
+            {
+                <p>Várakozás a szoba házigazdájára, hogy elindítsa a játékot.</p>
+            }
+        }
+
+        @if (gameSnapshot is not null)
+        {
+            <p>@gameSnapshot.Status</p>
+            <p>Fázis: @PokerLogic.DescribeStage(gameSnapshot.Stage)</p>
+            <p>Kassza: @gameSnapshot.Pot | Aktuális tét: @gameSnapshot.CurrentBet</p>
+            <p>
+                Kézerősségek legerősebbtől: Royal flush, Színsor, Póker, Full, Flush, Sor, Drill, Két pár, Pár, Magas lap.
+            </p>
+            <h4>Közös lapok</h4>
+            <ul>
+                @foreach (var card in gameSnapshot.CommunityCards)
+                {
+                    <li>@card.Suit - @card.Value</li>
+                }
+            </ul>
+            <h4>Játékosok</h4>
+            <ul>
+                @foreach (var player in gameSnapshot.Players)
+                {
+                    <li>
+                        @player.Name - Zseton: @player.Chips - Tét: @player.Bet -
+                        @(player.Folded ? "Bedobta" : "Játékban")
+                        @if (player.HandValue is not null)
+                        {
+                            <span> - Kéz: @player.HandValue</span>
+                        }
+                        @if (player.FinalScore is not null)
+                        {
+                            <span> - Végső pontszám: @player.FinalScore</span>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (myHand.Count > 0)
+        {
+            <h4>A te kezed</h4>
+            <p>Zsetonjaid: @myChips</p>
+            <ul>
+                @foreach (var card in myHand)
+                {
+                    <li>@card.Suit - @card.Value</li>
+                }
+            </ul>
+            <p>
+                A kezed értéke:
+                @(privateHandValue ?? (gameSnapshot is not null && gameSnapshot.CommunityCards.Count >= 3
+                    ? "Nem érhető el"
+                    : "Várakozás a flopra"))
+            </p>
+            @if (gameSnapshot?.HandComplete != true)
+            {
+                <button class="btn btn-primary" @onclick='() => RequestActionAsync("Check")' disabled="@(!CanTakeAction(PokerTableService.PokerAction.Check))">Check</button>
+                <button class="btn btn-primary" @onclick='() => RequestActionAsync("Call")' disabled="@(!CanTakeAction(PokerTableService.PokerAction.Call))">Hívás</button>
+                <button class="btn btn-primary" @onclick='() => RequestActionAsync("Fold")' disabled="@(!CanTakeAction(PokerTableService.PokerAction.Fold))">Dobás</button>
+                <button class="btn btn-primary" @onclick='() => RequestActionAsync("Raise")' disabled="@(!CanTakeAction(PokerTableService.PokerAction.Raise))">Emelés</button>
+                <button class="btn btn-primary" @onclick='() => RequestActionAsync("Bet")' disabled="@(!CanTakeAction(PokerTableService.PokerAction.Bet))">Tét</button>
+            }
+        }
+
+        @if (gameSnapshot?.HandComplete == true)
+        {
+            @if (gameSnapshot.GameComplete)
+            {
+                <p>
+                    A játék véget ért.
+                    @(scoresSaved ? "A végső pontszámok mentve." : "A végső pontszámok mentése folyamatban.")
+                </p>
+                @if (!string.IsNullOrWhiteSpace(scoreSaveError))
+                {
+                    <p class="text-danger">@scoreSaveError</p>
+                }
+            }
+            else if (isRoomHost)
+            {
+                <button class="btn btn-primary" @onclick="ContinueGameAsync" disabled="@(!CanContinue)">Következő leosztás</button>
+            }
+            else
+            {
+                <p>Várakozás a szoba házigazdájára a következő leosztás indításához.</p>
+            }
+        }
+    }
+
+    @if (!string.IsNullOrWhiteSpace(actionError))
+    {
+        <p class="text-danger">@actionError</p>
+    }
+    @if (!string.IsNullOrWhiteSpace(scoreSaveError) && gameSnapshot?.GameComplete != true)
+    {
+        <p class="text-danger">@scoreSaveError</p>
+    }
+
+</section>
 
 @code {
+    private IJSObjectReference? pokerModule;
+    private DotNetObjectReference<PokerOnline>? dotNetReference;
+    private PokerTableSnapshot? tableSnapshot;
+    private PokerGameSnapshot? gameSnapshot;
+    private string tableId = "demo";
+    private string playerName = "";
+    private string? connectionError;
+    private bool isConnected;
+    private bool isInRoom;
+    private bool isConnecting;
+    private bool isJoining;
+    private bool isRoomHost;
+    private int myChips;
+    private List<PokerCardSnapshot> myHand = [];
+    private List<PokerTableSnapshot> openRooms = [];
+    private string? privateHandValue;
+    private bool scoresSaved;
+    private string? scoreSaveError;
+    private string? actionError;
 
-    
+    private bool CanAct =>
+        isConnected
+        && isInRoom
+        && gameSnapshot is not null
+        && !gameSnapshot.HandComplete
+        && string.Equals(gameSnapshot.CurrentPlayerName, playerName, StringComparison.OrdinalIgnoreCase);
+
+    private bool CanStartGame =>
+        isConnected
+        && isInRoom
+        && isRoomHost
+        && gameSnapshot is null
+        && tableSnapshot is not null
+        && tableSnapshot.Players.Count >= 2;
+
+    private bool CanTakeAction(PokerTableService.PokerAction action)
+    {
+        if (!CanAct || gameSnapshot is null)
+            return false;
+
+        var ownState = gameSnapshot.Players.FirstOrDefault(player =>
+            string.Equals(player.Name, playerName, StringComparison.OrdinalIgnoreCase));
+        if (ownState is null)
+            return false;
+
+        var amountToCall = gameSnapshot.CurrentBet - ownState.Bet;
+        return action switch
+        {
+            PokerTableService.PokerAction.Check => amountToCall == 0,
+            PokerTableService.PokerAction.Call => amountToCall > 0 && ownState.Chips >= amountToCall,
+            PokerTableService.PokerAction.Fold => true,
+            PokerTableService.PokerAction.Bet => gameSnapshot.CurrentBet == 0 && ownState.Chips >= 50,
+            PokerTableService.PokerAction.Raise => gameSnapshot.CurrentBet > 0
+                && ownState.Chips >= amountToCall + 50,
+            _ => false
+        };
+    }
+
+    private bool CanContinue =>
+        isInRoom
+        && gameSnapshot is not null
+        && gameSnapshot.HandComplete
+        && !gameSnapshot.GameComplete
+        && gameSnapshot.Players.Count(player => player.Chips >= 50) >= 2;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        playerName = authState.User.Identity?.Name ?? "";
+        if (string.IsNullOrWhiteSpace(playerName))
+            connectionError = "A fiók felhasználóneve nem érhető el.";
+    }
+
+    private async Task ConnectAsync()
+    {
+        connectionError = null;
+
+        if (string.IsNullOrWhiteSpace(playerName))
+        {
+            connectionError = "A fiók felhasználóneve nem érhető el.";
+            return;
+        }
+
+        isConnecting = true;
+        try
+        {
+            pokerModule ??= await JS.InvokeAsync<IJSObjectReference>(
+                "import", "./lib/bootstrap/dist/js/pokerOnline.js");
+            dotNetReference ??= DotNetObjectReference.Create(this);
+            await pokerModule.InvokeVoidAsync("start", dotNetReference);
+        }
+        catch (JSException exception)
+        {
+            connectionError = exception.Message;
+        }
+        finally
+        {
+            isConnecting = false;
+        }
+    }
+
+    private async Task JoinTableAsync(string selectedTableId)
+    {
+        connectionError = null;
+        if (string.IsNullOrWhiteSpace(selectedTableId))
+        {
+            connectionError = "Adj meg egy szobaazonosítót.";
+            return;
+        }
+
+        tableId = selectedTableId.Trim();
+        isJoining = true;
+        try
+        {
+            await pokerModule!.InvokeVoidAsync("joinTable", tableId);
+        }
+        catch (JSException exception)
+        {
+            connectionError = exception.Message;
+        }
+        finally
+        {
+            isJoining = false;
+        }
+    }
+
+    private async Task LeaveTableAsync()
+    {
+        connectionError = null;
+        try
+        {
+            await pokerModule!.InvokeVoidAsync("leaveTable");
+        }
+        catch (JSException exception)
+        {
+            connectionError = exception.Message;
+        }
+    }
+
+    private async Task DisconnectAsync()
+    {
+        if (pokerModule is not null)
+            await pokerModule.InvokeVoidAsync("stop");
+    }
+
+    [JSInvokable]
+    public Task OnTableUpdated(PokerTableSnapshot snapshot) =>
+        InvokeAsync(() =>
+        {
+            tableSnapshot = snapshot;
+            tableId = snapshot.TableId;
+            isInRoom = true;
+            StateHasChanged();
+        });
+
+    [JSInvokable]
+    public Task OnOpenRoomsUpdated(PokerTableSnapshot[] snapshots) =>
+        InvokeAsync(() =>
+        {
+            openRooms = snapshots.ToList();
+            StateHasChanged();
+        });
+
+    [JSInvokable]
+    public Task OnTableLeft() =>
+        InvokeAsync(() =>
+        {
+            isInRoom = false;
+            isRoomHost = false;
+            tableSnapshot = null;
+            gameSnapshot = null;
+            myChips = 0;
+            myHand.Clear();
+            privateHandValue = null;
+            actionError = null;
+            StateHasChanged();
+        });
+
+    [JSInvokable]
+    public Task OnConnectionError(string message) =>
+        InvokeAsync(() =>
+        {
+            connectionError = message;
+            StateHasChanged();
+        });
+
+    [JSInvokable]
+    public Task OnConnectionChanged(bool connected) =>
+        InvokeAsync(() =>
+        {
+            isConnected = connected;
+            if (!connected)
+            {
+                tableSnapshot = null;
+                gameSnapshot = null;
+                isRoomHost = false;
+                isInRoom = false;
+                myChips = 0;
+                myHand.Clear();
+                privateHandValue = null;
+                scoresSaved = false;
+                scoreSaveError = null;
+            }
+            StateHasChanged();
+        });
+
+    [JSInvokable]
+    public Task OnHostStatusChanged(bool isHost) =>
+        InvokeAsync(() =>
+        {
+            isRoomHost = isHost;
+            StateHasChanged();
+        });
+
+    [JSInvokable]
+    public Task OnGameUpdated(PokerGameSnapshot snapshot) =>
+        InvokeAsync(() =>
+        {
+            gameSnapshot = snapshot;
+            if (!snapshot.GameComplete)
+            {
+                scoresSaved = false;
+                scoreSaveError = null;
+            }
+            var ownState = snapshot.Players.FirstOrDefault(player =>
+                string.Equals(player.Name, playerName, StringComparison.OrdinalIgnoreCase));
+            if (ownState is not null)
+            {
+                myChips = ownState.Chips;
+                if (ownState.Folded)
+                {
+                    myHand.Clear();
+                    privateHandValue = null;
+                }
+                else if (snapshot.HandComplete)
+                {
+                    privateHandValue = ownState.HandValue;
+                }
+            }
+            StateHasChanged();
+        });
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (pokerModule is not null)
+            {
+                await pokerModule.InvokeVoidAsync("stop");
+                await pokerModule.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        finally
+        {
+            dotNetReference?.Dispose();
+        }
+    }
+
+    private async Task RequestActionAsync(string action)
+    {
+        actionError = null;
+        try
+        {
+            await pokerModule!.InvokeVoidAsync("submitAction", action);
+        }
+        catch (JSException exception)
+        {
+            actionError = exception.Message;
+        }
+    }
+
+    private async Task StartGameAsync()
+    {
+        actionError = null;
+        try
+        {
+            await pokerModule!.InvokeVoidAsync("startGame");
+        }
+        catch (JSException exception)
+        {
+            actionError = exception.Message;
+        }
+    }
+
+    private async Task ContinueGameAsync()
+    {
+        actionError = null;
+        try
+        {
+            await pokerModule!.InvokeVoidAsync("continueGame");
+        }
+        catch (JSException exception)
+        {
+            actionError = exception.Message;
+        }
+    }
+
+    [JSInvokable]
+    public Task OnPrivateHandDealt(PokerPrivateHandSnapshot handSnapshot) =>
+        InvokeAsync(() =>
+        {
+            myChips = handSnapshot.Chips;
+            myHand = handSnapshot.Hand;
+            privateHandValue = handSnapshot.HandValue;
+            StateHasChanged();
+        });
+
+    [JSInvokable]
+    public Task OnPrivateHandValueUpdated(string? handValue) =>
+        InvokeAsync(() =>
+        {
+            privateHandValue = handValue;
+            StateHasChanged();
+        });
+
+    [JSInvokable]
+    public Task OnScoresSaved() =>
+        InvokeAsync(() =>
+        {
+            scoresSaved = true;
+            scoreSaveError = null;
+            StateHasChanged();
+        });
+
+    [JSInvokable]
+    public Task OnScoreSaveFailed(string message) =>
+        InvokeAsync(() =>
+        {
+            scoresSaved = false;
+            scoreSaveError = message;
+            StateHasChanged();
+        });
+
 }

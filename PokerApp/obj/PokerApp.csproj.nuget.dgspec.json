@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj": {}
+    "G:\\PokerApp\\PokerApp\\PokerApp.csproj": {}
   },
   "projects": {
-    "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj": {
+    "G:\\PokerApp\\PokerApp\\PokerApp.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj",
+        "projectUniqueName": "G:\\PokerApp\\PokerApp\\PokerApp.csproj",
         "projectName": "PokerApp",
-        "projectPath": "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\PokerApp.csproj",
+        "projectPath": "G:\\PokerApp\\PokerApp\\PokerApp.csproj",
         "packagesPath": "C:\\Users\\flpniko\\.nuget\\packages\\",
-        "outputPath": "c:\\Users\\flpniko\\Desktop\\PokerApp\\PokerApp\\obj\\",
+        "outputPath": "G:\\PokerApp\\PokerApp\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\flpniko\\AppData\\Roaming\\NuGet\\NuGet.Config"
@@ -24,6 +24,7 @@
         },
         "frameworks": {
           "net10.0": {
+            "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {}
           }
@@ -38,16 +39,17 @@
           "auditLevel": "low",
           "auditMode": "all"
         },
-        "SdkAnalysisLevel": "10.0.100"
+        "SdkAnalysisLevel": "10.0.400"
       },
       "frameworks": {
         "net10.0": {
+          "framework": "net10.0",
           "targetAlias": "net10.0",
           "dependencies": {
             "Microsoft.AspNetCore.App.Internal.Assets": {
               "suppressParent": "All",
               "target": "Package",
-              "version": "[10.0.3, )",
+              "version": "[10.0.15, )",
               "autoReferenced": true
             },
             "Microsoft.AspNetCore.Identity.EntityFrameworkCore": {
@@ -92,7 +94,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.103/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.404/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.AspNetCore": "(,10.0.32767]",
             "Microsoft.AspNetCore.Antiforgery": "(,10.0.32767]",

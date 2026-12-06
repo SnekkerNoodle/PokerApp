@@ -46,9 +46,6 @@
         }
       },
       "Microsoft.AspNetCore.Identity.UI/10.0.14": {
-        "dependencies": {
-          "Microsoft.Extensions.FileProviders.Embedded": "10.0.14"
-        },
         "runtime": {
           "lib/net10.0/Microsoft.AspNetCore.Identity.UI.dll": {
             "assemblyVersion": "10.0.14.0",
@@ -446,14 +443,6 @@
           }
         }
       },
-      "Microsoft.Extensions.FileProviders.Embedded/10.0.14": {
-        "runtime": {
-          "lib/net10.0/Microsoft.Extensions.FileProviders.Embedded.dll": {
-            "assemblyVersion": "10.0.0.0",
-            "fileVersion": "10.0.1426.52326"
-          }
-        }
-      },
       "Microsoft.VisualStudio.SolutionPersistence/1.0.52": {
         "runtime": {
           "lib/net8.0/Microsoft.VisualStudio.SolutionPersistence.dll": {
@@ -841,13 +830,6 @@
       "sha512": "sha512-N8OcqM0370wSXMJ3ZxO66rSElHrIgxvpfUn0vV7zRj7NvKo0nfwgEoTmC3Yz3860o60IaQ4KIPyeLIGX9EeNWA==",
       "path": "microsoft.extensions.dependencymodel/10.0.14",
       "hashPath": "microsoft.extensions.dependencymodel.10.0.14.nupkg.sha512"
-    },
-    "Microsoft.Extensions.FileProviders.Embedded/10.0.14": {
-      "type": "package",
-      "serviceable": true,
-      "sha512": "sha512-v+KNMXj2RktQ690ijlFYniH8gggO+EVMjCZSou+NcpI2mKNAT27Dgn2UfiJKbwQ84v2Avp6Mwceqog8gvQn5Cw==",
-      "path": "microsoft.extensions.fileproviders.embedded/10.0.14",
-      "hashPath": "microsoft.extensions.fileproviders.embedded.10.0.14.nupkg.sha512"
     },
     "Microsoft.VisualStudio.SolutionPersistence/1.0.52": {
       "type": "package",
